@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d4a3d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Caja" />
+  <title>Caja</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#0d4a3d',
+              deeper: '#08332a',
+              cream: '#f5f3ea',
+              mustard: '#f5b800',
+              mustardDark: '#d9a300',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+    html, body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f5f3ea;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      overscroll-behavior-y: none;
+    }
+    /* Evita zoom automático en iOS al enfocar inputs */
+    @media screen and (max-width: 768px) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+    }
+    .safe-top {
+      padding-top: calc(1rem + var(--sat));
+    }
+    .safe-bottom {
+      padding-bottom: calc(0.5rem + var(--sab));
+    }
+    .safe-cart-bottom {
+      bottom: calc(5.2rem + var(--sab));
+    }
+    .pulse-mic {
+      animation: pulseRing 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(245, 184, 0, 0.7); }
+      70% { box-shadow: 0 0 0 18px rgba(245, 184, 0, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 184, 0, 0); }
+    }
+    .toast-enter {
+      animation: slideDown 0.25s ease-out forwards;
+    }
+    @keyframes slideDown {
+      from { transform: translate(-50%, -20px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-brand-cream text-slate-900 min-h-[100dvh] flex flex-col">
+
+  <!-- Contenedor principal adaptable a móvil, tablet y iPad -->
+  <div class="w-full max-w-6xl mx-auto flex flex-col min-h-[100dvh] bg-brand-cream lg:shadow-xl relative">
+
+    <!-- Notificación Toast -->
+    <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 z-50 bg-brand-deeper text-white px-5 py-3 rounded-2xl shadow-lg text-sm font-semibold flex items-center gap-2 max-w-[90vw] toast-enter" style="top: calc(1rem + var(--sat));">
+      <span id="toast-icon">✅</span>
+      <span id="toast-msg">Listo</span>
+    </div>
+
+    <!-- Encabezado superior -->
+    <header class="bg-brand-dark text-white px-4 sm:px-6 pb-3.5 safe-top rounded-b-3xl shadow-md sticky top-0 z-30">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Ícono de caja en amarillo -->
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-brand-mustard text-brand-deeper flex items-center justify-center shrink-0 shadow-inner">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="M2 10h20" />
+              <path d="M8 15h8" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-extrabold leading-tight tracking-tight">Caja</h1>
+            <button id="btn-edit-business" onclick="openBusinessModal()" class="text-xs sm:text-sm text-emerald-100 hover:text-brand-mustard font-medium flex items-center gap-1 truncate max-w-[180px] sm:max-w-xs" title="Toca para editar el nombre de tu negocio">
+              <span id="header-business-name" class="truncate">Mi negocio</span>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Botón de resumen / corte del día -->
+        <button onclick="switchTab('corte')" class="bg-brand-deeper/90 hover:bg-brand-deeper text-white border border-emerald-700/60 px-3.5 sm:px-5 py-2 rounded-full text-xs font-bold flex flex-col items-end leading-tight shrink-0 active:scale-95 transition">
+          <span class="text-emerald-200 font-medium text-[10px] uppercase tracking-wider">Hoy</span>
+          <span id="header-today-total" class="text-brand-mustard text-sm sm:text-base font-extrabold">$0.00</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Contenido principal por pestañas -->
+    <main class="flex-1 px-4 sm:px-6 pt-4 sm:pt-6 pb-36 overflow-x-hidden">
+
+      <!-- ==================== PESTAÑA 1: COBRAR (POS) ==================== -->
+      <section id="tab-cobrar" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Toca para agregar</h2>
+          <button onclick="switchTab('productos')" class="text-xs sm:text-sm font-bold text-brand-dark bg-emerald-100/80 px-3.5 py-2 rounded-full hover:bg-emerald-200 transition active:scale-95">
+            + Dictar / Editar
+          </button>
+        </div>
+
+        <!-- Cuadrícula de productos adaptable -->
+        <div id="pos-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+          <!-- Renderizado dinámicamente -->
+        </div>
+
+        <!-- Estado vacío si no hay productos -->
+        <div id="pos-empty" class="hidden bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200/70 shadow-sm max-w-md mx-auto">
+          <p class="text-4xl mb-2">🌭</p>
+          <p class="font-bold text-slate-800 text-base sm:text-lg">Aún no tienes productos</p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-5">Díctalos por voz o agrégalos en la pestaña Productos.</p>
+          <button onclick="switchTab('productos')" class="bg-brand-mustard text-brand-deeper font-bold px-6 py-3.5 rounded-2xl shadow-sm active:scale-95 transition">
+            Agregar productos
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 2: PRODUCTOS (DICTAR / PEGAR) ==================== -->
+      <section id="tab-productos" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Tarjeta destacada: Dicta o pega tu lista -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold text-brand-deeper">Dicta o pega tu lista</h2>
+              <span id="speech-status" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Listo</span>
+            </div>
+
+            <!-- Botón grande amarillo de micrófono -->
+            <div class="bg-brand-cream rounded-2xl p-3 flex items-center gap-3 border border-slate-200/60">
+              <button id="btn-mic" onclick="toggleVoiceDictation()" class="w-16 h-16 rounded-full bg-brand-mustard hover:bg-brand-mustardDark text-brand-deeper flex items-center justify-center shrink-0 shadow-md active:scale-95 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              </button>
+              <div class="min-w-0 flex-1">
+                <p id="mic-title" class="font-extrabold text-slate-900 text-base">Te escucho...</p>
+                <p class="text-xs text-slate-600 leading-snug">Cada cosa con su precio.<br />Ej: <em>«hot dog sencillo, treinta y cinco»</em></p>
+              </div>
+            </div>
+
+            <!-- Campo de texto para dictado o pegado masivo -->
+            <textarea id="bulk-input" rows="3" placeholder="Pega o dicta aquí:&#10;hot dog sencillo, treinta y cinco&#10;agua fresca 25&#10;orden de papas cuarenta y cinco" class="w-full rounded-2xl border border-slate-300 bg-slate-50 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-dark focus:bg-white"></textarea>
+
+            <div class="flex gap-2">
+              <button onclick="parseAndAddBulk()" class="flex-1 bg-brand-dark hover:bg-brand-deeper text-white font-bold py-3 rounded-2xl text-sm shadow-sm active:scale-95 transition">
+                Agregar lista al menú
+              </button>
+              <button onclick="document.getElementById('bulk-input').value=''" class="bg-slate-200 text-slate-700 font-bold px-4 py-3 rounded-2xl text-sm active:scale-95 transition">
+                Limpiar
+              </button>
+            </div>
+          </div>
+
+          <!-- Formulario manual simple -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-800" id="manual-form-title">Agregar producto manual</h3>
+            <input type="hidden" id="edit-product-id" />
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="manual-name" placeholder="Nombre del producto" class="col-span-2 rounded-2xl border border-slate-300 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-dark" />
+              <input type="number" id="manual-price" placeholder="$ Precio" min="1" step="0.5" inputmode="decimal" class="rounded-2xl border border-slate-300 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-dark" />
+            </div>
+            <div class="flex gap-2">
+              <button onclick="saveManualProduct()" id="btn-save-manual" class="flex-1 bg-brand-mustard hover:bg-brand-mustardDark text-brand-deeper font-extrabold py-3 rounded-2xl text-sm shadow-sm active:scale-95 transition">
+                Guardar producto
+              </button>
+              <button onclick="cancelEditProduct()" id="btn-cancel-manual" class="hidden bg-slate-200 text-slate-700 font-bold px-4 py-3 rounded-2xl text-sm">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista de productos actuales -->
+        <div class="lg:col-span-7 space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Tus productos (<span id="products-count">0</span>)</h3>
+          </div>
+          <div id="products-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
+            <!-- Renderizado dinámicamente -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 3: FIADOS ==================== -->
+      <section id="tab-fiados" class="hidden space-y-4">
+        <div class="bg-brand-dark text-white rounded-3xl p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs text-emerald-200 font-semibold uppercase tracking-wider">Total fiado pendiente</p>
+            <p id="fiados-total-pending" class="text-3xl sm:text-4xl font-extrabold text-brand-mustard mt-0.5">$0.00</p>
+          </div>
+          <div class="text-right">
+            <p id="fiados-count-pending" class="text-2xl sm:text-3xl font-extrabold">0</p>
+            <p class="text-xs text-emerald-200">clientes</p>
+          </div>
+        </div>
+
+        <div id="fiados-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          <!-- Renderizado dinámicamente -->
+        </div>
+
+        <div id="fiados-empty" class="hidden bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200/70 max-w-md mx-auto">
+          <p class="text-4xl mb-2">🙌</p>
+          <p class="font-bold text-slate-800 text-base sm:text-lg">Sin fiados pendientes</p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Cuando registres una venta como «Fiado» aparecerá aquí.</p>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 4: CORTE ==================== -->
+      <section id="tab-corte" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-extrabold text-brand-deeper">Corte del día</h2>
+                <p id="corte-date-label" class="text-xs text-slate-500 font-medium">Hoy</p>
+              </div>
+              <span class="bg-emerald-100 text-brand-dark text-xs font-extrabold px-3 py-1 rounded-full" id="corte-sales-count">0 ventas</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-brand-cream rounded-2xl p-3.5 border border-slate-200/60">
+                <p class="text-[11px] font-bold uppercase text-slate-500">Total vendido</p>
+                <p id="corte-total-sold" class="text-2xl font-extrabold text-brand-deeper mt-1">$0.00</p>
+              </div>
+              <div class="bg-emerald-50 rounded-2xl p-3.5 border border-emerald-200/70">
+                <p class="text-[11px] font-bold uppercase text-emerald-800">Efectivo en caja</p>
+                <p id="corte-cash-expected" class="text-2xl font-extrabold text-brand-dark mt-1">$0.00</p>
+              </div>
+              <div class="bg-sky-50 rounded-2xl p-3.5 border border-sky-200/70">
+                <p class="text-[11px] font-bold uppercase text-sky-800">Tarjeta / Transf.</p>
+                <p id="corte-transfer-today" class="text-2xl font-extrabold text-sky-700 mt-1">$0.00</p>
+              </div>
+              <div class="bg-amber-50 rounded-2xl p-3.5 border border-amber-200/70">
+                <p class="text-[11px] font-bold uppercase text-amber-800">Fiado hoy</p>
+                <p id="corte-fiado-today" class="text-2xl font-extrabold text-amber-700 mt-1">$0.00</p>
+              </div>
+              <div class="col-span-2 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70 flex items-center justify-between gap-2">
+                <p class="text-[11px] font-bold uppercase text-slate-500">Más vendido</p>
+                <p id="corte-top-product" class="text-sm font-extrabold text-slate-900 leading-tight text-right">—</p>
+              </div>
+            </div>
+
+            <button onclick="openCloseDayModal()" class="w-full bg-brand-dark hover:bg-brand-deeper text-white font-bold py-3.5 rounded-2xl text-sm shadow-sm active:scale-95 transition">
+              Cerrar corte del día
+            </button>
+            <button onclick="openResetAllModal()" class="w-full bg-red-50 hover:bg-red-100 text-red-700 font-bold py-3 rounded-2xl text-sm border border-red-200/80 active:scale-95 transition">
+              Reiniciar todo
+            </button>
+          </div>
+
+          <!-- Configuración de datos bancarios para transferencia -->
+          <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Datos para transferencia</h3>
+                <p class="text-[11px] text-slate-500">Se muestran al cobrar con Tarjeta / Transf.</p>
+              </div>
+              <span class="text-xl">🏦</span>
+            </div>
+            <div class="space-y-2">
+              <input type="text" id="bank-name-input" placeholder="Banco (ej. BBVA, Nu, Spin)" class="w-full rounded-2xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-dark" />
+              <input type="text" id="bank-holder-input" placeholder="Titular de la cuenta" class="w-full rounded-2xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-dark" />
+              <input type="text" id="bank-clabe-input" placeholder="CLABE o número de tarjeta" class="w-full rounded-2xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-dark" />
+            </div>
+            <button onclick="saveBankInfo()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-2xl text-sm shadow-sm active:scale-95 transition">
+              Guardar datos bancarios
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 space-y-4">
+          <!-- Sección «Día anterior» -->
+          <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900">«Día anterior»</h3>
+              <span id="prev-day-date" class="text-xs font-semibold text-slate-500">Sin registro</span>
+            </div>
+            <div id="prev-day-empty" class="bg-brand-cream rounded-2xl p-5 text-center border border-slate-200/60">
+              <p class="text-sm font-bold text-slate-700">Sin cortes anteriores</p>
+              <p class="text-xs text-slate-500 mt-1">Cuando cierres tu primer corte del día aparecerá aquí para comparar.</p>
+            </div>
+            <div id="prev-day-card" class="hidden bg-brand-cream rounded-2xl p-4 space-y-2 border border-slate-200/60">
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-600 font-medium">Total vendido:</span>
+                <span id="prev-day-total" class="font-extrabold text-brand-deeper">$0.00</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-600 font-medium">Efectivo en caja:</span>
+                <span id="prev-day-cash" class="font-bold text-slate-800">$0.00</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-600 font-medium">Tarjeta / Transf.:</span>
+                <span id="prev-day-transfer" class="font-bold text-sky-700">$0.00</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-600 font-medium">Ventas realizadas:</span>
+                <span id="prev-day-sales" class="font-bold text-slate-800">0</span>
+              </div>
+              <div class="flex justify-between text-sm pt-2 border-t border-slate-300/60">
+                <span class="text-slate-600 font-medium">Más vendido:</span>
+                <span id="prev-day-top" class="font-extrabold text-brand-dark text-right">—</span>
+              </div>
+            </div>
+            <p id="prev-day-comparison" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-xl p-2.5 text-center">
+              Compara tu venta de hoy con la de ayer para saber cuánto surtir.
+            </p>
+          </div>
+
+          <!-- Historial rápido de ventas de hoy -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 px-1">Movimientos de hoy</h3>
+            <div id="today-sales-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Barra flotante de carrito (solo visible en pestaña Cobrar si hay productos) -->
+    <div id="cart-bar" class="hidden fixed safe-cart-bottom left-1/2 -translate-x-1/2 w-full max-w-lg px-4 z-30">
+      <button onclick="openCheckoutModal()" class="w-full bg-brand-mustard hover:bg-brand-mustardDark text-brand-deeper rounded-2xl p-3.5 sm:p-4 shadow-xl flex items-center justify-between active:scale-[0.98] transition border border-amber-400">
+        <div class="flex items-center gap-3">
+          <span id="cart-count-badge" class="bg-brand-deeper text-white w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm">0</span>
+          <span class="font-extrabold text-base sm:text-lg">Cobrar venta</span>
+        </div>
+        <span id="cart-total-badge" class="font-extrabold text-xl sm:text-2xl">$0.00</span>
+      </button>
+    </div>
+
+    <!-- Navegación inferior fija -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-6xl bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 sm:px-6 pt-2 safe-bottom flex justify-around sm:justify-center sm:gap-8 items-center z-40 shadow-[0_-4px_15px_rgba(0,0,0,0.06)]">
+      <button onclick="switchTab('cobrar')" id="nav-cobrar" class="nav-btn flex flex-col items-center gap-1 px-4 sm:px-6 py-1.5 rounded-2xl text-brand-dark bg-emerald-50 font-bold transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <line x1="2" y1="10" x2="22" y2="10" />
+        </svg>
+        <span class="text-[11px] sm:text-xs">Cobrar</span>
+      </button>
+      <button onclick="switchTab('productos')" id="nav-productos" class="nav-btn flex flex-col items-center gap-1 px-4 sm:px-6 py-1.5 rounded-2xl text-slate-500 font-semibold transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          <line x1="12" x2="12" y1="19" y2="22" />
+        </svg>
+        <span class="text-[11px] sm:text-xs">Productos</span>
+      </button>
+      <button onclick="switchTab('fiados')" id="nav-fiados" class="nav-btn flex flex-col items-center gap-1 px-4 sm:px-6 py-1.5 rounded-2xl text-slate-500 font-semibold transition relative">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        <span class="text-[11px] sm:text-xs">Fiados</span>
+        <span id="nav-fiados-dot" class="hidden absolute top-1 right-3 sm:right-5 w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white"></span>
+      </button>
+      <button onclick="switchTab('corte')" id="nav-corte" class="nav-btn flex flex-col items-center gap-1 px-4 sm:px-6 py-1.5 rounded-2xl text-slate-500 font-semibold transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+        <span class="text-[11px] sm:text-xs">Corte</span>
+      </button>
+    </nav>
+
+    <!-- ==================== MODAL: COBRO ==================== -->
+    <div id="modal-checkout" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-md sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92dvh] overflow-y-auto p-5 space-y-4 shadow-2xl" style="padding-bottom: calc(1.25rem + var(--sab));">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-extrabold text-brand-deeper">Cobrar venta</h3>
+          <button onclick="closeModal('modal-checkout')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center active:scale-95">✕</button>
+        </div>
+
+        <!-- Lista de items en el carrito -->
+        <div id="checkout-items" class="bg-brand-cream rounded-2xl p-3 space-y-2 max-h-44 overflow-y-auto"></div>
+
+        <!-- Total grande -->
+        <div class="flex items-center justify-between bg-brand-dark text-white px-4 py-3 rounded-2xl">
+          <span class="font-semibold text-emerald-100">Total a cobrar</span>
+          <span id="checkout-total" class="text-2xl font-extrabold text-brand-mustard">$0.00</span>
+        </div>
+
+        <!-- Tipo de pago: Efectivo, Tarjeta/Transf. o Fiado -->
+        <div class="grid grid-cols-3 gap-2">
+          <button id="pay-type-cash" onclick="setPaymentType('efectivo')" class="py-2.5 px-1 rounded-2xl font-bold text-xs border-2 border-brand-dark bg-emerald-50 text-brand-dark transition">
+            💵 Efectivo
+          </button>
+          <button id="pay-type-transfer" onclick="setPaymentType('transferencia')" class="py-2.5 px-1 rounded-2xl font-bold text-xs border-2 border-slate-200 bg-white text-slate-600 transition leading-tight">
+            💳 Tarjeta /<br />Transf.
+          </button>
+          <button id="pay-type-fiado" onclick="setPaymentType('fiado')" class="py-2.5 px-1 rounded-2xl font-bold text-xs border-2 border-slate-200 bg-white text-slate-600 transition">
+            📝 Fiado
+          </button>
+        </div>
+
+        <!-- Bloque de Efectivo -->
+        <div id="block-cash" class="space-y-3">
+          <div>
+            <label class="text-xs font-bold text-slate-600 uppercase">¿Con cuánto paga?</label>
+            <input type="number" id="cash-given" oninput="calculateChange()" inputmode="decimal" placeholder="Monto recibido (opcional)" class="w-full mt-1 rounded-2xl border-2 border-slate-300 px-4 py-3 text-lg font-extrabold focus:outline-none focus:border-brand-dark" />
+          </div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" onclick="setExactCash()" class="bg-emerald-100 hover:bg-emerald-200 text-brand-dark font-bold py-2 rounded-xl text-xs active:scale-95">Exacto</button>
+            <button type="button" onclick="setQuickCash(50)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs active:scale-95">$50</button>
+            <button type="button" onclick="setQuickCash(100)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs active:scale-95">$100</button>
+            <button type="button" onclick="setQuickCash(200)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs active:scale-95">$200</button>
+            <button type="button" onclick="setQuickCash(500)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs active:scale-95">$500</button>
+          </div>
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5">
+            <span class="text-xs font-bold uppercase text-slate-500">Cambio a devolver</span>
+            <span id="checkout-change" class="text-2xl font-extrabold text-slate-400">$0.00</span>
+          </div>
+        </div>
+
+        <!-- Bloque de Tarjeta / Transferencia -->
+        <div id="block-transfer" class="hidden space-y-3">
+          <div id="checkout-bank-info" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-800">Datos para transferencia</span>
+              <button type="button" onclick="copyBankClabe()" class="bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg active:scale-95 transition">
+                Copiar CLABE
+              </button>
+            </div>
+            <p class="text-xs text-slate-700"><span class="font-bold">Banco:</span> <span id="checkout-bank-name">—</span></p>
+            <p class="text-xs text-slate-700"><span class="font-bold">Titular:</span> <span id="checkout-bank-holder">—</span></p>
+            <p class="text-xs text-slate-900 font-mono bg-white/80 rounded-lg px-2 py-1 border border-sky-100 select-all break-all" id="checkout-bank-clabe">—</p>
+          </div>
+          <div id="checkout-bank-empty" class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-3 text-center">
+            <p class="text-xs text-slate-500">Agrega tu Banco, Titular y CLABE en <strong>Corte</strong> para mostrarlos aquí al cobrar.</p>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-600 uppercase">Folio / Referencia o últimos 4 dígitos (opcional)</label>
+            <input type="text" id="transfer-reference" placeholder="Ej. Ref 1234 / Term. 4321" class="w-full mt-1 rounded-2xl border-2 border-sky-300 px-4 py-3 text-sm font-semibold focus:outline-none focus:border-brand-dark" />
+          </div>
+        </div>
+
+        <!-- Bloque de Fiado -->
+        <div id="block-fiado" class="hidden space-y-2">
+          <label class="text-xs font-bold text-slate-600 uppercase">Nombre del cliente</label>
+          <input type="text" id="fiado-customer-name" placeholder="Ej. Don Luis, Vecina Ana..." class="w-full rounded-2xl border-2 border-amber-300 px-4 py-3 text-base font-semibold focus:outline-none focus:border-brand-dark" />
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="flex gap-2 pt-1">
+          <button onclick="clearCart()" class="bg-red-50 text-red-600 font-bold px-4 py-3.5 rounded-2xl text-sm active:scale-95">
+            Vaciar
+          </button>
+          <button onclick="confirmSale()" class="flex-1 bg-brand-mustard hover:bg-brand-mustardDark text-brand-deeper font-extrabold py-3.5 rounded-2xl text-base shadow-md active:scale-95 transition">
+            Confirmar venta
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: TICKET GENERADO ==================== -->
+    <div id="modal-ticket" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
+        <div class="text-center">
+          <div class="w-12 h-12 rounded-full bg-emerald-100 text-brand-dark flex items-center justify-center mx-auto mb-2 text-2xl">✅</div>
+          <h3 class="text-lg font-extrabold text-brand-deeper">¡Venta registrada!</h3>
+        </div>
+        <pre id="ticket-preview" class="bg-brand-cream border border-dashed border-slate-400 rounded-2xl p-4 text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto"></pre>
+        <div class="space-y-2">
+          <a id="btn-whatsapp-ticket" href="#" target="_blank" rel="noopener noreferrer" class="w-full bg-[#25D366] hover:bg-[#1ebe5a] text-white font-extrabold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
+            <span>Enviar ticket por WhatsApp</span>
+          </a>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyTicketText()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 rounded-2xl text-sm active:scale-95">
+              Copiar texto
+            </button>
+            <button onclick="closeModal('modal-ticket')" class="bg-brand-dark text-white font-bold py-3 rounded-2xl text-sm active:scale-95">
+              Nueva venta
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: EDITAR NOMBRE DEL NEGOCIO ==================== -->
+    <div id="modal-business" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+        <h3 class="text-lg font-extrabold text-brand-deeper">Nombre de tu negocio</h3>
+        <input type="text" id="input-business-name" placeholder="Ej. Hot Dogs Chava" class="w-full rounded-2xl border-2 border-slate-300 px-4 py-3 text-base font-semibold focus:outline-none focus:border-brand-dark" />
+        <div class="flex gap-2">
+          <button onclick="closeModal('modal-business')" class="flex-1 bg-slate-100 text-slate-700 font-bold py-3 rounded-2xl">Cancelar</button>
+          <button onclick="saveBusinessName()" class="flex-1 bg-brand-dark text-white font-bold py-3 rounded-2xl">Guardar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CERRAR / REINICIAR DÍA ==================== -->
+    <div id="modal-close-day" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+        <h3 class="text-lg font-extrabold text-brand-deeper">¿Cerrar caja del día?</h3>
+        <p class="text-sm text-slate-600">El resumen actual se guardará en la sección <strong>«Día anterior»</strong> y la caja de hoy volverá a $0.00 para empezar un nuevo turno.</p>
+        <div class="flex gap-2">
+          <button onclick="closeModal('modal-close-day')" class="flex-1 bg-slate-100 text-slate-700 font-bold py-3 rounded-2xl">Cancelar</button>
+          <button onclick="confirmCloseDay()" class="flex-1 bg-brand-mustard text-brand-deeper font-extrabold py-3 rounded-2xl">Sí, cerrar día</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: REINICIAR TODO ==================== -->
+    <div id="modal-reset-all" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+        <h3 class="text-lg font-extrabold text-red-700">¿Reiniciar toda la app?</h3>
+        <p class="text-sm text-slate-600">Se borrarán tus productos, ventas de hoy, fiados y día anterior. La app volverá a estar completamente nueva.</p>
+        <div class="flex gap-2">
+          <button onclick="closeModal('modal-reset-all')" class="flex-1 bg-slate-100 text-slate-700 font-bold py-3 rounded-2xl">Cancelar</button>
+          <button onclick="confirmResetAll()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 rounded-2xl">Sí, borrar todo</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==================== ESTADO Y PERSISTENCIA ====================
+    const STORAGE_KEY = 'caja_app_clean_v1';
+
+    const DEFAULT_STATE = {
+      businessName: 'Mi negocio',
+      bankInfo: {
+        bank: '',
+        holder: '',
+        clabe: ''
+      },
+      products: [],
+      todaySales: [],
+      fiados: [],
+      previousDay: null
+    };
+
+    let state = loadState();
+    let cart = [];
+    let currentPaymentType = 'efectivo';
+    let lastTicketText = '';
+    let recognition = null;
+    let isListening = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+        }
+      } catch (e) {
+        console.error('Error leyendo localStorage:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Error guardando en localStorage:', e);
+      }
+    }
+
+    // ==================== UTILIDADES ====================
+    function formatMoney(num) {
+      const n = Number(num) || 0;
+      return '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function copyToClipboard(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg, '📋')).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, '📋');
+      } catch (e) {
+        showToast('No se pudo copiar', '⚠️');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function getTodayDateString() {
+      return new Date().toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    // ==================== NAVEGACIÓN ====================
+    function switchTab(tab) {
+      ['cobrar', 'productos', 'fiados', 'corte'].forEach(t => {
+        const el = document.getElementById('tab-' + t);
+        if (t === tab) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+        const btn = document.getElementById('nav-' + t);
+        if (t === tab) {
+          btn.classList.add('text-brand-dark', 'bg-emerald-50', 'font-bold');
+          btn.classList.remove('text-slate-500', 'font-semibold');
+        } else {
+          btn.classList.remove('text-brand-dark', 'bg-emerald-50', 'font-bold');
+          btn.classList.add('text-slate-500', 'font-semibold');
+        }
+      });
+      updateCartBar();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (tab === 'corte') renderCorte();
+      if (tab === 'fiados') renderFiados();
+      if (tab === 'productos') renderProductsList();
+      if (tab === 'cobrar') renderPosGrid();
+    }
+
+    // ==================== ENCABEZADO ====================
+    function renderHeader() {
+      document.getElementById('header-business-name').textContent = state.businessName;
+      const totalToday = state.todaySales.reduce((acc, s) => acc + s.total, 0);
+      document.getElementById('header-today-total').textContent = formatMoney(totalToday);
+
+      const pendingFiados = state.fiados.filter(f => !f.paid);
+      document.getElementById('nav-fiados-dot').classList.toggle('hidden', pendingFiados.length === 0);
+    }
+
+    function openBusinessModal() {
+      document.getElementById('input-business-name').value = state.businessName;
+      openModal('modal-business');
+    }
+
+    function saveBusinessName() {
+      const val = document.getElementById('input-business-name').value.trim();
+      if (!val) return showToast('Escribe un nombre válido', '⚠️');
+      state.businessName = val;
+      saveState();
+      renderHeader();
+      closeModal('modal-business');
+      showToast('Nombre actualizado');
+    }
+
+    // ==================== POS / COBRAR ====================
+    function renderPosGrid() {
+      const grid = document.getElementById('pos-grid');
+      const empty = document.getElementById('pos-empty');
+      grid.innerHTML = '';
+
+      if (state.products.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      state.products.forEach(p => {
+        const inCart = cart.find(c => c.id === p.id);
+        const btn = document.createElement('button');
+        btn.onclick = () => addToCart(p);
+        btn.className = 'bg-white rounded-3xl p-4 sm:p-5 text-left shadow-sm border-2 transition active:scale-95 flex flex-col justify-between min-h-[112px] sm:min-h-[128px] relative ' +
+          (inCart ? 'border-brand-mustard bg-amber-50/40' : 'border-slate-200/80 hover:border-brand-dark/40');
+        btn.innerHTML = `
+          ${inCart ? `<span class="absolute -top-2 -right-2 bg-brand-dark text-white text-xs font-extrabold w-7 h-7 rounded-full flex items-center justify-center shadow-md">${inCart.qty}</span>` : ''}
+          <span class="font-bold text-slate-900 text-sm sm:text-base leading-snug line-clamp-2">${p.name}</span>
+          <span class="text-xl sm:text-2xl font-extrabold text-brand-dark mt-2">${formatMoney(p.price)}</span>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    function addToCart(product) {
+      const existing = cart.find(item => item.id === product.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id: product.id, name: product.name, price: product.price, qty: 1 });
+      }
+      renderPosGrid();
+      updateCartBar();
+    }
+
+    function changeCartQty(id, delta) {
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderPosGrid();
+      updateCartBar();
+      if (cart.length === 0) {
+        closeModal('modal-checkout');
+      } else {
+        renderCheckoutItems();
+        calculateChange();
+      }
+    }
+
+    function clearCart() {
+      cart = [];
+      renderPosGrid();
+      updateCartBar();
+      closeModal('modal-checkout');
+    }
+
+    function getCartTotal() {
+      return cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    }
+
+    function updateCartBar() {
+      const bar = document.getElementById('cart-bar');
+      const isCobrarVisible = !document.getElementById('tab-cobrar').classList.contains('hidden');
+      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+      if (totalQty > 0 && isCobrarVisible) {
+        bar.classList.remove('hidden');
+        document.getElementById('cart-count-badge').textContent = totalQty;
+        document.getElementById('cart-total-badge').textContent = formatMoney(getCartTotal());
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function openCheckoutModal() {
+      setPaymentType('efectivo');
+      document.getElementById('cash-given').value = '';
+      document.getElementById('transfer-reference').value = '';
+      document.getElementById('fiado-customer-name').value = '';
+      renderCheckoutBankInfo();
+      renderCheckoutItems();
+      calculateChange();
+      openModal('modal-checkout');
+    }
+
+    function renderCheckoutBankInfo() {
+      const info = state.bankInfo || { bank: '', holder: '', clabe: '' };
+      const hasData = info.bank || info.holder || info.clabe;
+      document.getElementById('checkout-bank-info').classList.toggle('hidden', !hasData);
+      document.getElementById('checkout-bank-empty').classList.toggle('hidden', hasData);
+      if (hasData) {
+        document.getElementById('checkout-bank-name').textContent = info.bank || '—';
+        document.getElementById('checkout-bank-holder').textContent = info.holder || '—';
+        document.getElementById('checkout-bank-clabe').textContent = info.clabe || '—';
+      }
+    }
+
+    function copyBankClabe() {
+      const clabe = (state.bankInfo && state.bankInfo.clabe) ? state.bankInfo.clabe : '';
+      if (!clabe) return showToast('No hay CLABE guardada', '⚠️');
+      copyToClipboard(clabe, 'CLABE copiada');
+    }
+
+    function saveBankInfo() {
+      state.bankInfo = {
+        bank: document.getElementById('bank-name-input').value.trim(),
+        holder: document.getElementById('bank-holder-input').value.trim(),
+        clabe: document.getElementById('bank-clabe-input').value.trim()
+      };
+      saveState();
+      showToast('Datos bancarios guardados', '🏦');
+    }
+
+    function renderCheckoutItems() {
+      const container = document.getElementById('checkout-items');
+      const total = getCartTotal();
+      document.getElementById('checkout-total').textContent = formatMoney(total);
+
+      container.innerHTML = cart.map(item => `
+        <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3 py-2 border border-slate-200/70">
+          <div class="min-w-0 flex-1">
+            <p class="font-bold text-xs sm:text-sm text-slate-900 truncate">${item.name}</p>
+            <p class="text-[11px] text-slate-500">${formatMoney(item.price)} c/u</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="changeCartQty('${item.id}', -1)" class="w-8 h-8 rounded-lg bg-slate-100 font-extrabold text-slate-700 active:scale-95">−</button>
+            <span class="w-5 text-center font-bold text-sm">${item.qty}</span>
+            <button onclick="changeCartQty('${item.id}', 1)" class="w-8 h-8 rounded-lg bg-emerald-100 font-extrabold text-brand-dark active:scale-95">+</button>
+          </div>
+          <span class="font-extrabold text-sm text-brand-deeper w-16 text-right">${formatMoney(item.price * item.qty)}</span>
+        </div>
+      `).join('');
+    }
+
+    function setPaymentType(type) {
+      currentPaymentType = type;
+      const isCash = type === 'efectivo';
+      const isTransfer = type === 'transferencia';
+      const isFiado = type === 'fiado';
+
+      document.getElementById('block-cash').classList.toggle('hidden', !isCash);
+      document.getElementById('block-transfer').classList.toggle('hidden', !isTransfer);
+      document.getElementById('block-fiado').classList.toggle('hidden', !isFiado);
+
+      const btnCash = document.getElementById('pay-type-cash');
+      const btnTransfer = document.getElementById('pay-type-transfer');
+      const btnFiado = document.getElementById('pay-type-fiado');
+
+      btnCash.className = isCash
+        ? 'py-2.5 px-1 rounded-2xl font-bold text-xs border-2 border-brand-dark bg-emerald-50 text-brand-dark transition'
+        : 'py-2.5 px-1 rounded-2xl font-bold text-xs border-2 border-slate-200 bg-white text-slate-600 transition';
+
+      btnTransfer.className = isTransfer
+        ? 'py-2.5 px-1 rounded-2xl font-bold text-xs border-2 border-sky-600 bg-sky-50 text-sky-800 transition leading-tight'
+        : 'py-2.5 px-1 rounded-2xl font-bold text-xs border-2 border-slate-200 bg-white text-slate-600 transition leading-tight';
+
+      btnFiado.className = isFiado
+        ? 'py-2.5 px-1 rounded-2xl font-bold text-xs border-2 border-amber-500 bg-amber-50 text-amber-800 transition'
+        : 'py-2.5 px-1 rounded-2xl font-bold text-xs border-2 border-slate-200 bg-white text-slate-600 transition';
+    }
+
+    function setQuickCash(amount) {
+      document.getElementById('cash-given').value = amount;
+      calculateChange();
+    }
+
+    function setExactCash() {
+      document.getElementById('cash-given').value = getCartTotal();
+      calculateChange();
+    }
+
+    function calculateChange() {
+      const total = getCartTotal();
+      const given = parseFloat(document.getElementById('cash-given').value);
+      const changeEl = document.getElementById('checkout-change');
+      if (isNaN(given) || given === 0) {
+        changeEl.textContent = '$0.00';
+        changeEl.className = 'text-2xl font-extrabold text-slate-400';
+      } else if (given < total) {
+        changeEl.textContent = 'Falta ' + formatMoney(total - given);
+        changeEl.className = 'text-lg font-extrabold text-red-600';
+      } else {
+        changeEl.textContent = formatMoney(given - total);
+        changeEl.className = 'text-2xl font-extrabold text-emerald-700';
+      }
+    }
+
+    function confirmSale() {
+      if (cart.length === 0) return;
+      const total = getCartTotal();
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+      const dateStr = getTodayDateString();
+
+      let customerName = '';
+      let reference = '';
+      let cashGiven = total;
+      let change = 0;
+
+      if (currentPaymentType === 'fiado') {
+        customerName = document.getElementById('fiado-customer-name').value.trim();
+        if (!customerName) {
+          return showToast('Escribe el nombre del cliente', '⚠️');
+        }
+        state.fiados.unshift({
+          id: 'f_' + Date.now(),
+          customer: customerName,
+          amount: total,
+          date: `${dateStr} ${timeStr}`,
+          items: cart.map(i => `${i.qty}x ${i.name}`).join(', '),
+          paid: false
+        });
+      } else if (currentPaymentType === 'transferencia') {
+        reference = document.getElementById('transfer-reference').value.trim();
+      } else {
+        const inputGiven = parseFloat(document.getElementById('cash-given').value);
+        if (!isNaN(inputGiven) && inputGiven > 0) {
+          if (inputGiven < total) {
+            return showToast('El pago es menor al total', '⚠️');
+          }
+          cashGiven = inputGiven;
+          change = inputGiven - total;
+        }
+      }
+
+      const sale = {
+        id: 's_' + Date.now(),
+        time: timeStr,
+        type: currentPaymentType,
+        customer: customerName,
+        reference,
+        total,
+        cashGiven,
+        change,
+        items: JSON.parse(JSON.stringify(cart))
+      };
+
+      state.todaySales.unshift(sale);
+      saveState();
+
+      // Generar ticket
+      const lines = [
+        `🧾 ${state.businessName.toUpperCase()}`,
+        `Fecha: ${dateStr} · ${timeStr}`,
+        `--------------------------`
+      ];
+      sale.items.forEach(item => {
+        lines.push(`${item.qty}x ${item.name}  ${formatMoney(item.price * item.qty)}`);
+      });
+      lines.push(`--------------------------`);
+      lines.push(`TOTAL: ${formatMoney(total)}`);
+      if (sale.type === 'efectivo') {
+        lines.push(`Pago: Efectivo (${formatMoney(cashGiven)})`);
+        lines.push(`Cambio: ${formatMoney(change)}`);
+      } else if (sale.type === 'transferencia') {
+        lines.push(`Pago: Tarjeta / Transferencia`);
+        if (reference) lines.push(`Ref/Folio: ${reference}`);
+      } else {
+        lines.push(`Pago: FIADO`);
+        lines.push(`Cliente: ${customerName}`);
+      }
+      lines.push(`¡Gracias por su compra!`);
+
+      lastTicketText = lines.join('\n');
+      document.getElementById('ticket-preview').textContent = lastTicketText;
+      document.getElementById('btn-whatsapp-ticket').href = `https://wa.me/?text=${encodeURIComponent(lastTicketText)}`;
+
+      // Limpiar carrito y actualizar vistas
+      cart = [];
+      renderPosGrid();
+      updateCartBar();
+      renderHeader();
+      closeModal('modal-checkout');
+      openModal('modal-ticket');
+
+      showToast(
+        currentPaymentType === 'fiado'
+          ? 'Fiado anotado'
+          : currentPaymentType === 'transferencia'
+          ? 'Pago por transferencia registrado'
+          : 'Venta cobrada'
+      );
+    }
+
+    function copyTicketText() {
+      copyToClipboard(lastTicketText, 'Ticket copiado');
+    }
+
+    // ==================== PARSER DE NÚMEROS EN ESPAÑOL + VOZ ====================
+    const WORD_UNITS = {
+      cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5,
+      seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+      trece: 13, catorce: 14, quince: 15, dieciseis: 16, 'dieciséis': 16,
+      diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20,
+      veintiuno: 21, veintiun: 21, veintidos: 22, 'veintidós': 22, veintitres: 23,
+      'veintitrés': 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26,
+      'veintiséis': 26, veintisiete: 27, veintiocho: 28, veintinueve: 29
+    };
+
+    const WORD_TENS = {
+      treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60,
+      setenta: 70, ochenta: 80, noventa: 90
+    };
+
+    const WORD_HUNDREDS = {
+      cien: 100, ciento: 100, doscientos: 200, trescientos: 300,
+      cuatrocientos: 400, quinientos: 500
+    };
+
+    function parseSpanishNumber(text) {
+      const cleaned = text.toLowerCase().trim();
+      const digitsMatch = cleaned.match(/\d+(?:[.,]\d+)?/);
+      if (digitsMatch) {
+        return parseFloat(digitsMatch[0].replace(',', '.'));
+      }
+      const words = cleaned.replace(/[,$]/g, '').split(/\s+/);
+      let total = 0;
+      let found = false;
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        if (w === 'y' || w === 'pesos' || w === 'peso') continue;
+        if (WORD_HUNDREDS[w] !== undefined) { total += WORD_HUNDREDS[w]; found = true; }
+        else if (WORD_TENS[w] !== undefined) { total += WORD_TENS[w]; found = true; }
+        else if (WORD_UNITS[w] !== undefined) { total += WORD_UNITS[w]; found = true; }
+      }
+      return found && total > 0 ? total : null;
+    }
+
+    function parseLineToProduct(rawLine) {
+      let line = rawLine.trim().replace(/^[-•*]\s*/, '');
+      if (!line) return null;
+
+      if (line.includes(',') || line.includes(':')) {
+        const sep = line.includes(',') ? ',' : ':';
+        const parts = line.split(sep);
+        const pricePart = parts.pop();
+        const namePart = parts.join(sep).trim();
+        const price = parseSpanishNumber(pricePart);
+        if (namePart && price) {
+          return { name: capitalize(namePart), price };
+        }
+      }
+
+      const numRegex = /(\d+(?:[.,]\d+)?)\s*(?:pesos?)?$/i;
+      const numMatch = line.match(numRegex);
+      if (numMatch) {
+        const price = parseFloat(numMatch[1].replace(',', '.'));
+        const name = line.slice(0, numMatch.index).replace(/[$,-]\s*$/, '').trim();
+        if (name && price > 0) return { name: capitalize(name), price };
+      }
+
+      const tokens = line.split(/\s+/);
+      let priceWords = [];
+      for (let i = tokens.length - 1; i >= 0; i--) {
+        const w = tokens[i].toLowerCase().replace(/[.,]/g, '');
+        if (w === 'pesos' || w === 'peso' || w === 'y' || WORD_UNITS[w] !== undefined || WORD_TENS[w] !== undefined || WORD_HUNDREDS[w] !== undefined) {
+          priceWords.unshift(tokens[i]);
+        } else {
+          break;
+        }
+      }
+      if (priceWords.length > 0 && priceWords.length < tokens.length) {
+        const price = parseSpanishNumber(priceWords.join(' '));
+        const name = tokens.slice(0, tokens.length - priceWords.length).join(' ').replace(/[,:-]$/, '').trim();
+        if (name && price) {
+          return { name: capitalize(name), price };
+        }
+      }
+      return null;
+    }
+
+    function capitalize(str) {
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function parseAndAddBulk() {
+      const textarea = document.getElementById('bulk-input');
+      const lines = textarea.value.split(/\n|;/);
+      let added = 0;
+
+      lines.forEach(line => {
+        const prod = parseLineToProduct(line);
+        if (prod) {
+          state.products.push({
+            id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: prod.name,
+            price: prod.price
+          });
+          added++;
+        }
+      });
+
+      if (added > 0) {
+        saveState();
+        renderProductsList();
+        renderPosGrid();
+        textarea.value = '';
+        showToast(`${added} producto${added > 1 ? 's' : ''} agregado${added > 1 ? 's' : ''}`);
+      } else {
+        showToast('No detecté precios. Ej: «agua fresca 25»', '⚠️');
+      }
+    }
+
+    function toggleVoiceDictation() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        return showToast('Tu navegador no soporta voz. Usa el dictado del teclado.', '⚠️');
+      }
+
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'es-MX';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      const btnMic = document.getElementById('btn-mic');
+      const statusEl = document.getElementById('speech-status');
+      const micTitle = document.getElementById('mic-title');
+
+      recognition.onstart = () => {
+        isListening = true;
+        btnMic.classList.add('pulse-mic');
+        statusEl.textContent = 'Escuchando...';
+        statusEl.className = 'text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full';
+        micTitle.textContent = 'Habla ahora...';
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        const input = document.getElementById('bulk-input');
+        input.value = input.value ? input.value + '\n' + transcript : transcript;
+        showToast('Dictado capturado', '🎙️');
+      };
+
+      recognition.onerror = () => {
+        showToast('No se pudo escuchar. Intenta de nuevo.', '⚠️');
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        btnMic.classList.remove('pulse-mic');
+        statusEl.textContent = 'Listo';
+        statusEl.className = 'text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full';
+        micTitle.textContent = 'Te escucho...';
+      };
+
+      recognition.start();
+    }
+
+    // ==================== GESTIÓN MANUAL DE PRODUCTOS ====================
+    function renderProductsList() {
+      const list = document.getElementById('products-list');
+      document.getElementById('products-count').textContent = state.products.length;
+      if (state.products.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-500 text-center py-6 bg-white rounded-2xl border border-slate-200/70 col-span-full">Aún no has agregado productos.</p>`;
+        return;
+      }
+      list.innerHTML = state.products.map(p => `
+        <div class="bg-white rounded-2xl px-4 py-3 flex items-center justify-between gap-2 shadow-sm border border-slate-200/70">
+          <div class="min-w-0 flex-1">
+            <p class="font-bold text-sm text-slate-900 truncate">${p.name}</p>
+            <p class="text-xs font-extrabold text-brand-dark">${formatMoney(p.price)}</p>
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="editProduct('${p.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl active:scale-95">Editar</button>
+            <button onclick="deleteProduct('${p.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold px-3 py-2 rounded-xl active:scale-95">Borrar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveManualProduct() {
+      const id = document.getElementById('edit-product-id').value;
+      const name = document.getElementById('manual-name').value.trim();
+      const price = parseFloat(document.getElementById('manual-price').value);
+      if (!name || isNaN(price) || price <= 0) {
+        return showToast('Escribe nombre y precio válido', '⚠️');
+      }
+
+      if (id) {
+        const idx = state.products.findIndex(p => p.id === id);
+        if (idx !== -1) {
+          state.products[idx].name = name;
+          state.products[idx].price = price;
+        }
+        showToast('Producto actualizado');
+      } else {
+        state.products.push({ id: 'p_' + Date.now(), name, price });
+        showToast('Producto agregado');
+      }
+      cancelEditProduct();
+      saveState();
+      renderProductsList();
+      renderPosGrid();
+    }
+
+    function editProduct(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('edit-product-id').value = p.id;
+      document.getElementById('manual-name').value = p.name;
+      document.getElementById('manual-price').value = p.price;
+      document.getElementById('manual-form-title').textContent = 'Editar producto';
+      document.getElementById('btn-save-manual').textContent = 'Actualizar';
+      document.getElementById('btn-cancel-manual').classList.remove('hidden');
+      document.getElementById('manual-name').focus();
+    }
+
+    function cancelEditProduct() {
+      document.getElementById('edit-product-id').value = '';
+      document.getElementById('manual-name').value = '';
+      document.getElementById('manual-price').value = '';
+      document.getElementById('manual-form-title').textContent = 'Agregar producto manual';
+      document.getElementById('btn-save-manual').textContent = 'Guardar producto';
+      document.getElementById('btn-cancel-manual').classList.add('hidden');
+    }
+
+    function deleteProduct(id) {
+      state.products = state.products.filter(p => p.id !== id);
+      cart = cart.filter(c => c.id !== id);
+      saveState();
+      renderProductsList();
+      renderPosGrid();
+      updateCartBar();
+      showToast('Producto eliminado', '🗑️');
+    }
+
+    // ==================== FIADOS ====================
+    function renderFiados() {
+      const list = document.getElementById('fiados-list');
+      const empty = document.getElementById('fiados-empty');
+      const pending = state.fiados.filter(f => !f.paid);
+      const totalPending = pending.reduce((sum, f) => sum + f.amount, 0);
+
+      document.getElementById('fiados-total-pending').textContent = formatMoney(totalPending);
+      document.getElementById('fiados-count-pending').textContent = pending.length;
+
+      if (pending.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      list.innerHTML = pending.map(f => `
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-amber-200/80 space-y-2.5 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-extrabold text-slate-900 text-base truncate">${f.customer}</p>
+                <p class="text-[11px] text-slate-500 font-medium">${f.date}</p>
+              </div>
+              <span class="text-xl font-extrabold text-amber-700 shrink-0">${formatMoney(f.amount)}</span>
+            </div>
+            <p class="text-xs text-slate-600 bg-brand-cream rounded-xl px-3 py-2">${f.items}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="markFiadoPaid('${f.id}', 'efectivo')" class="bg-brand-dark hover:bg-brand-deeper text-white font-bold py-2.5 rounded-2xl text-xs active:scale-95 transition">
+              💵 Pagó Efectivo
+            </button>
+            <button onclick="markFiadoPaid('${f.id}', 'transferencia')" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-2xl text-xs active:scale-95 transition">
+              💳 Pagó Transf.
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function markFiadoPaid(id, method = 'efectivo') {
+      const f = state.fiados.find(x => x.id === id);
+      if (!f) return;
+      f.paid = true;
+      state.todaySales.unshift({
+        id: 'pay_' + Date.now(),
+        time: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+        type: method,
+        customer: f.customer + ' (abono)',
+        reference: '',
+        total: f.amount,
+        cashGiven: f.amount,
+        change: 0,
+        items: [{ name: `Pago fiado: ${f.customer}`, price: f.amount, qty: 1 }]
+      });
+      saveState();
+      renderHeader();
+      renderFiados();
+      showToast(`Pago (${method === 'transferencia' ? 'Transf.' : 'Efectivo'}) de ${f.customer}`);
+    }
+
+    // ==================== CORTE Y DÍA ANTERIOR ====================
+    function getTopProduct(sales) {
+      const counts = {};
+      sales.forEach(s => {
+        s.items.forEach(i => {
+          counts[i.name] = (counts[i.name] || 0) + i.qty;
+        });
+      });
+      let bestName = '—';
+      let bestQty = 0;
+      Object.entries(counts).forEach(([name, qty]) => {
+        if (qty > bestQty) {
+          bestQty = qty;
+          bestName = name;
+        }
+      });
+      return bestQty > 0 ? `${bestName} (${bestQty})` : '—';
+    }
+
+    function renderCorte() {
+      document.getElementById('corte-date-label').textContent = getTodayDateString();
+      const totalSold = state.todaySales.reduce((acc, s) => acc + s.total, 0);
+      const cashExpected = state.todaySales.filter(s => s.type === 'efectivo').reduce((acc, s) => acc + s.total, 0);
+      const transferToday = state.todaySales.filter(s => s.type === 'transferencia').reduce((acc, s) => acc + s.total, 0);
+      const fiadoToday = state.todaySales.filter(s => s.type === 'fiado').reduce((acc, s) => acc + s.total, 0);
+      const topProduct = getTopProduct(state.todaySales);
+
+      document.getElementById('corte-sales-count').textContent = `${state.todaySales.length} venta${state.todaySales.length === 1 ? '' : 's'}`;
+      document.getElementById('corte-total-sold').textContent = formatMoney(totalSold);
+      document.getElementById('corte-cash-expected').textContent = formatMoney(cashExpected);
+      document.getElementById('corte-transfer-today').textContent = formatMoney(transferToday);
+      document.getElementById('corte-fiado-today').textContent = formatMoney(fiadoToday);
+      document.getElementById('corte-top-product').textContent = topProduct;
+
+      const info = state.bankInfo || { bank: '', holder: '', clabe: '' };
+      document.getElementById('bank-name-input').value = info.bank || '';
+      document.getElementById('bank-holder-input').value = info.holder || '';
+      document.getElementById('bank-clabe-input').value = info.clabe || '';
+
+      const prev = state.previousDay;
+      const prevEmpty = document.getElementById('prev-day-empty');
+      const prevCard = document.getElementById('prev-day-card');
+      const compEl = document.getElementById('prev-day-comparison');
+
+      if (!prev) {
+        document.getElementById('prev-day-date').textContent = 'Sin registro';
+        prevEmpty.classList.remove('hidden');
+        prevCard.classList.add('hidden');
+        compEl.classList.add('hidden');
+      } else {
+        prevEmpty.classList.add('hidden');
+        prevCard.classList.remove('hidden');
+        compEl.classList.remove('hidden');
+        document.getElementById('prev-day-date').textContent = prev.date;
+        document.getElementById('prev-day-total').textContent = formatMoney(prev.totalSold);
+        document.getElementById('prev-day-cash').textContent = formatMoney(prev.cashExpected);
+        document.getElementById('prev-day-transfer').textContent = formatMoney(prev.transferTotal || 0);
+        document.getElementById('prev-day-sales').textContent = prev.salesCount;
+        document.getElementById('prev-day-top').textContent = prev.topProduct;
+
+        if (prev.totalSold > 0) {
+          const diff = totalSold - prev.totalSold;
+          if (diff >= 0) {
+            compEl.textContent = `🚀 Vas ${formatMoney(diff)} arriba que el día anterior.`;
+            compEl.className = 'text-xs font-bold text-emerald-800 bg-emerald-50 rounded-xl p-2.5 text-center';
+          } else {
+            compEl.textContent = `Te faltan ${formatMoney(Math.abs(diff))} para alcanzar el día anterior.`;
+            compEl.className = 'text-xs font-semibold text-amber-800 bg-amber-50 rounded-xl p-2.5 text-center';
+          }
+        } else {
+          compEl.textContent = 'Compara tu venta de hoy con la de ayer para saber cuánto surtir.';
+          compEl.className = 'text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-xl p-2.5 text-center';
+        }
+      }
+
+      const list = document.getElementById('today-sales-list');
+      if (state.todaySales.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-500 text-center py-4 bg-white rounded-2xl border border-slate-200/70">Aún no hay ventas registradas hoy.</p>`;
+      } else {
+        list.innerHTML = state.todaySales.map(s => {
+          let methodLabel = 'Efectivo';
+          let amountColor = 'text-brand-dark';
+          if (s.type === 'fiado') {
+            methodLabel = 'Fiado a ' + s.customer;
+            amountColor = 'text-amber-700';
+          } else if (s.type === 'transferencia') {
+            methodLabel = 'Tarjeta / Transf.' + (s.reference ? ' · ' + s.reference : '');
+            amountColor = 'text-sky-700';
+          }
+          return `
+          <div class="bg-white rounded-2xl px-3.5 py-3 flex items-center justify-between border border-slate-200/70 shadow-sm">
+            <div class="min-w-0 flex-1 pr-2">
+              <p class="text-xs font-bold text-slate-900 truncate">${s.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+              <p class="text-[11px] text-slate-500">${s.time} · ${methodLabel}</p>
+            </div>
+            <span class="font-extrabold text-sm ${amountColor} shrink-0">${formatMoney(s.total)}</span>
+          </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function openCloseDayModal() {
+      openModal('modal-close-day');
+    }
+
+    function confirmCloseDay() {
+      const totalSold = state.todaySales.reduce((acc, s) => acc + s.total, 0);
+      const cashExpected = state.todaySales.filter(s => s.type === 'efectivo').reduce((acc, s) => acc + s.total, 0);
+      const transferTotal = state.todaySales.filter(s => s.type === 'transferencia').reduce((acc, s) => acc + s.total, 0);
+      state.previousDay = {
+        date: getTodayDateString(),
+        totalSold,
+        cashExpected,
+        transferTotal,
+        salesCount: state.todaySales.length,
+        topProduct: getTopProduct(state.todaySales)
+      };
+      state.todaySales = [];
+      saveState();
+      closeModal('modal-close-day');
+      renderHeader();
+      renderCorte();
+      showToast('Caja cerrada y guardada en «Día anterior»');
+    }
+
+    function openResetAllModal() {
+      openModal('modal-reset-all');
+    }
+
+    function confirmResetAll() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      cart = [];
+      saveState();
+      closeModal('modal-reset-all');
+      renderHeader();
+      renderPosGrid();
+      renderProductsList();
+      renderFiados();
+      renderCorte();
+      updateCartBar();
+      showToast('App reiniciada como nueva', '🧹');
+    }
+
+    // ==================== INICIALIZACIÓN ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderHeader();
+      switchTab('cobrar');
+      renderCorte();
+    });
+  </script>
+</body>
+</html>
